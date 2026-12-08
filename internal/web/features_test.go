@@ -23,7 +23,7 @@ func get(h http.Handler, path string) *httptest.ResponseRecorder {
 
 func TestMailInboxTodayAndAPI(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{APIToken: "secret"})
+	h, _ := localHandler(s, Config{APIToken: "secret"})
 	do := func(method, path, body string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
 		req.Header.Set("Authorization", "Bearer secret")
@@ -76,7 +76,7 @@ func TestMailInboxTodayAndAPI(t *testing.T) {
 
 func TestPrepChecklist(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{APIToken: "secret"})
+	h, _ := localHandler(s, Config{APIToken: "secret"})
 	b := get(h, "/interviews").Body.String()
 	if !strings.Contains(b, `name="prep_form" value="1"`) || !strings.Contains(b, `name="prep" value="mock"`) {
 		t.Fatalf("interviews page lacks the checklist")
@@ -124,7 +124,7 @@ func TestPrepChecklist(t *testing.T) {
 
 func TestJobTabsAndCalendarPrefill(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{})
+	h, _ := localHandler(s, Config{})
 	for tab, want := range map[string]string{
 		"":           "Next step",
 		"interviews": `name="prep_form"`,
@@ -171,7 +171,7 @@ func TestSavedSearchesAndFilters(t *testing.T) {
 			{"id":3,"title":"Go Platform Engineer","absolute_url":"https://gh/3","content":"go","location":{"name":"Berlin"}}]}`))
 	}))
 	defer gh.Close()
-	h, _ := Handler(s, Config{SearchBaseURL: map[string]string{"greenhouse": gh.URL}})
+	h, _ := localHandler(s, Config{SearchBaseURL: map[string]string{"greenhouse": gh.URL}})
 
 	rec := post(h, "/search", url.Values{"queries": {"go"}, "boards": {"greenhouse:acme"}, "exclude": {"intern"}})
 	b := rec.Body.String()
@@ -214,7 +214,7 @@ func TestSavedSearchesAndFilters(t *testing.T) {
 
 func TestVersionBadgeAndEndpoint(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{Version: "0.3.1"})
+	h, _ := localHandler(s, Config{Version: "0.3.1"})
 	b := get(h, "/").Body.String()
 	if !strings.Contains(b, `data-version="0.3.1"`) || !strings.Contains(b, `class="ver"`) || !strings.Contains(b, `src="/app.js"`) {
 		t.Error("layout lacks the version badge or app.js")
@@ -229,7 +229,7 @@ func TestVersionBadgeAndEndpoint(t *testing.T) {
 
 func TestHealthz(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{Version: "0.3.2"})
+	h, _ := localHandler(s, Config{Version: "0.3.2"})
 	var got Health
 	if err := json.Unmarshal(get(h, "/healthz").Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
@@ -241,7 +241,7 @@ func TestHealthz(t *testing.T) {
 
 func TestPreferenceReview(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{APIToken: "secret"})
+	h, _ := localHandler(s, Config{APIToken: "secret"})
 	if err := s.ProposePreference(store.Proposal{Key: "stack_avoid", Value: "java", Support: 5, Confidence: 0.7, Evidence: "5 skips mention Java"}); err != nil {
 		t.Fatal(err)
 	}
@@ -298,7 +298,7 @@ func TestGmailConnectFromInbox(t *testing.T) {
 		c := gmail.LoadCredentials(s.Home)
 		return &gmail.Client{ID: c.ID, Secret: c.Secret, Home: s.Home, AuthURL: "https://auth.test/o"}
 	}
-	h, _ := Handler(s, Config{Mail: MailHooks{Gmail: client}})
+	h, _ := localHandler(s, Config{Mail: MailHooks{Gmail: client}})
 	downloads := t.TempDir()
 	defer func(old func() string) { downloadsDir = old }(downloadsDir)
 	downloadsDir = func() string { return downloads }
@@ -382,7 +382,7 @@ func TestGmailConnectFromInbox(t *testing.T) {
 
 func TestPreferenceForms(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{})
+	h, _ := localHandler(s, Config{})
 	if rec := post(h, "/preferences", url.Values{"key": {" Company size "}, "value": {"50-500"}}); rec.Code != http.StatusSeeOther {
 		t.Fatalf("set: %d %s", rec.Code, rec.Body)
 	}
@@ -440,7 +440,7 @@ func TestGoogleReconnectFromConnections(t *testing.T) {
 		return &gmail.Client{ID: c.ID, Secret: c.Secret, Home: s.Home, IDFrom: gmail.ClientFile, HTTP: google.Client(), AuthURL: "https://auth.test/o",
 			TokenURL: google.URL + "/token", APIBase: google.URL + "/api", CalBase: google.URL + "/cal"}
 	}
-	h, _ := Handler(s, Config{Mail: MailHooks{Gmail: client}})
+	h, _ := localHandler(s, Config{Mail: MailHooks{Gmail: client}})
 	send := func(method, path, body string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
 		req.Host = "127.0.0.1:7070"
@@ -469,7 +469,7 @@ func TestGoogleReconnectFromConnections(t *testing.T) {
 			t.Errorf("connections lacks %q", want)
 		}
 	}
-	if b := get(h, "/connections/test?card=google").Body.String(); !strings.Contains(b, `"ok":true`) || !strings.Contains(b, "Gmail answers for me@x.test") {
+	if b := dashboardGet(h, "/connections/test?card=google").Body.String(); !strings.Contains(b, `"ok":true`) || !strings.Contains(b, "Gmail answers for me@x.test") {
 		t.Errorf("verify: %s", b)
 	}
 
@@ -479,7 +479,7 @@ func TestGoogleReconnectFromConnections(t *testing.T) {
 	if e := back.Query().Get("err"); !strings.Contains(e, "Google connected as me@x.test, but calendar:") || strings.Contains(e, "mail:") {
 		t.Errorf("reconnect check: %s", back)
 	}
-	if b := get(h, "/connections/test?card=google").Body.String(); !strings.Contains(b, `"ok":false`) || !strings.Contains(b, "enable Gmail and Calendar") {
+	if b := dashboardGet(h, "/connections/test?card=google").Body.String(); !strings.Contains(b, `"ok":false`) || !strings.Contains(b, "enable Gmail and Calendar") {
 		t.Errorf("verify with Calendar off: %s", b)
 	}
 }

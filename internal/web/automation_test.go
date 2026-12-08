@@ -21,7 +21,7 @@ import (
 
 func TestDailySearchToggleAndAutomationPanel(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{FollowUpDays: 10})
+	h, _ := localHandler(s, Config{FollowUpDays: 10})
 	id, err := s.SaveSearch(store.SavedSearch{Name: "go remote", Queries: "go"})
 	if err != nil {
 		t.Fatal(err)
@@ -65,7 +65,7 @@ func TestDailySearchToggleAndAutomationPanel(t *testing.T) {
 
 func TestTodayShowsDigestAndDraftedFollowUp(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{FollowUpDays: 10, StaleDays: 60})
+	h, _ := localHandler(s, Config{FollowUpDays: 10, StaleDays: 60})
 	j, _, _ := s.UpsertJob(store.Job{Company: "Globex", Title: "Go Engineer", Contact: "hr@globex.test"})
 	_ = s.AddEvent(j.ID, autopilot.DigestEvent, "go remote")
 	applied := "applied"
@@ -127,7 +127,7 @@ func TestBuildPrepPack(t *testing.T) {
 
 func mustHandler(t *testing.T, s *store.Store, cfg Config) http.Handler {
 	t.Helper()
-	h, err := Handler(s, cfg)
+	h, err := localHandler(s, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}

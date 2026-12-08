@@ -433,6 +433,10 @@ func (v *server) setSource(w http.ResponseWriter, r *http.Request) {
 
 // testConnection checks the tool a card has in use, for its Test connection button.
 func (v *server) testConnection(w http.ResponseWriter, r *http.Request) {
+	if !fromDashboard(r) { // a test can start an agent; another site's <img> must not
+		writeJSON(w, 403, map[string]string{"error": "cross-origin request refused"})
+		return
+	}
 	ok, text := v.test(r.Context(), r.URL.Query().Get("card"))
 	writeJSON(w, 200, map[string]any{"ok": ok, "text": text})
 }

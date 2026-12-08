@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"net"
 	"net/http"
@@ -8,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/zoolcoder/scoutjobs/internal/store"
 	"github.com/zoolcoder/scoutjobs/internal/web"
 )
 
@@ -66,6 +68,31 @@ func TestPortBusyNamesTheDashboard(t *testing.T) {
 	for _, want := range []string{"ScoutJobs 0.3.1 dashboard already runs", "pid 7", "SCOUTJOBS_HOME differs", "kill 7", "--addr 127.0.0.1:"} {
 		if !strings.Contains(msg, want) {
 			t.Errorf("lacks %q:\n%s", want, msg)
+		}
+	}
+}
+
+// dashboard_addr :7070 or 0.0.0.0:7070 makes the CLI probe a Host the dashboard refuses; it must
+// probe through 127.0.0.1 and still recognise its own dashboard.
+func TestProbeWildcardDashboard(t *testing.T) {
+	t.Setenv("SCOUTJOBS_HOME", t.TempDir())
+	s, err := store.Open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- web.ServeListener(ctx, l, s, web.Config{}) }()
+	defer func() { cancel(); <-done }()
+	_, port, _ := net.SplitHostPort(l.Addr().String())
+	for _, addr := range []string{":" + port, "0.0.0.0:" + port, "127.0.0.1:" + port} {
+		if d := probeDashboard(addr); !d.ScoutJobs || d.Health == nil {
+			t.Errorf("probe %s: %+v", addr, d)
 		}
 	}
 }

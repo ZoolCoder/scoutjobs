@@ -30,6 +30,12 @@ Not on this page? Open an issue at https://github.com/ZoolCoder/scoutjobs/issues
 | `401 unauthorized` on `/api/*`
 | `api_token` is set; send `Authorization: Bearer <token>`.
 
+| `403 forbidden: open the dashboard on 127.0.0.1 or localhost`
+| The pages answer only to a local address. Through a tunnel, from Docker or another machine, set `api_token` and use `/api/*`, `/mcp` or the keyed `/calendar.ics`.
+
+| `403 cross-origin request refused`
+| Another website, or the dashboard on another port, sent the form. Post it from the dashboard's own page.
+
 | `400` on `PUT /api/jobs/\{id}/files/x.pdf`
 | Only `.md`, `.txt` and `.json` are writable through the API.
 
