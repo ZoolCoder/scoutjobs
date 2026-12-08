@@ -36,7 +36,7 @@ func TestInboxAgentConnect(t *testing.T) {
 		}
 		return "", ""
 	}
-	h, _ := Handler(s, Config{Runner: m, Mail: MailHooks{Status: status}})
+	h, _ := localHandler(s, Config{Runner: m, Mail: MailHooks{Status: status}})
 	post := func(path, body string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest("POST", path, strings.NewReader(body))
 		req.Host = "127.0.0.1:7070"
@@ -51,7 +51,7 @@ func TestInboxAgentConnect(t *testing.T) {
 	if !strings.Contains(b, "Connect your email &amp; calendar") || !strings.Contains(b, `href="/connections#mail"`) {
 		t.Fatalf("inbox does not offer the agent:\n%s", b)
 	}
-	if b := get(h, "/mail/agent/check?agent=codex").Body.String(); !strings.Contains(b, `"name":"gmail"`) || !strings.Contains(b, `"ready":true`) || strings.Contains(b, "context7") || strings.Contains(b, "hint") {
+	if b := dashboardGet(h, "/mail/agent/check?agent=codex").Body.String(); !strings.Contains(b, `"name":"gmail"`) || !strings.Contains(b, `"ready":true`) || strings.Contains(b, "context7") || strings.Contains(b, "hint") {
 		t.Errorf("check: %s", b)
 	}
 	if rec := post("/mail/agent", "agent=claude"); !strings.Contains(rec.Header().Get("Location"), "not+installed") && !strings.Contains(rec.Header().Get("Location"), "not%20installed") {
@@ -104,7 +104,7 @@ func TestConnections(t *testing.T) {
 	fakeCodex(t)
 	s := testStore(t)
 	m := runner.NewManager(&runner.Runner{Store: s, Exe: "scoutjobs"})
-	h, _ := Handler(s, Config{Runner: m})
+	h, _ := localHandler(s, Config{Runner: m})
 	post := func(path, body string) string {
 		req := httptest.NewRequest("POST", path, strings.NewReader(body))
 		req.Host = "127.0.0.1:7070"
@@ -166,7 +166,7 @@ func TestConnections(t *testing.T) {
 	if post("/connections/sources", "source=remoteok&on=1"); s.Setting(search.OffSetting) != "" {
 		t.Errorf("remoteok not turned back on: %q", s.Setting(search.OffSetting))
 	}
-	if b := get(h, "/connections/test?card=ai").Body.String(); !strings.Contains(b, `"ok":true`) || !strings.Contains(b, "gmail") {
+	if b := dashboardGet(h, "/connections/test?card=ai").Body.String(); !strings.Contains(b, `"ok":true`) || !strings.Contains(b, "gmail") {
 		t.Errorf("ai test: %s", b)
 	}
 }

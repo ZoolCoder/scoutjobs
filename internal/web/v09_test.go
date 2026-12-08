@@ -35,7 +35,7 @@ func unbackedDrafts(t *testing.T, s *store.Store, j store.Job) {
 
 func TestMarkAppliedRunsChecks(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{APIToken: "secret"})
+	h, _ := localHandler(s, Config{APIToken: "secret"})
 	manual, _, _ := s.UpsertJob(store.Job{Company: "Hooli", Title: "Eng"})
 	if loc := post(h, fmt.Sprintf("/jobs/%d/status", manual.ID), url.Values{"status": {"applied"}}).Header().Get("Location"); strings.Contains(loc, "#gates") {
 		t.Fatalf("a job without drafts is never held: %s", loc)
@@ -82,7 +82,7 @@ func hasNote(events []store.Event, kind, part string) bool {
 
 func TestForecast(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{APIToken: "secret"})
+	h, _ := localHandler(s, Config{APIToken: "secret"})
 	if b := get(h, "/jobs/1").Body.String(); !strings.Contains(b, "Not enough data yet: forecasts start after 15 applications") {
 		t.Error("job page forecast before enough data")
 	}

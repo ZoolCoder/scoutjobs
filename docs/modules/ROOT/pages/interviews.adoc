@@ -26,7 +26,7 @@ Every interview carries a time, a length (`--duration`, default 60 minutes) and 
 | *Download .ics* in the side panel, then Google Calendar: Settings, Import & export, Import.
 
 | Stay in sync
-| Subscribe to the feed (`/calendar.ics`, keyed by `api_token` when one is set) with Settings, Add calendar, From URL. Google fetches it from its own servers, so the dashboard must be reachable from the internet, for example behind a tunnel. Apple Calendar and Outlook on the same machine subscribe to the local address directly.
+| Subscribe to the feed (`/calendar.ics`, keyed by `api_token` when one is set) with Settings, Add calendar, From URL. Google fetches it from its own servers, so the dashboard must be reachable from the internet, for example behind a tunnel, with `api_token` set: through a tunnel that keeps its own hostname, only the keyed feed answers. Apple Calendar and Outlook on the same machine subscribe to the local address directly.
 |===
 
 With the Google Calendar connector, the `calendar-sync` skill does it both ways without a public address: it creates and moves events for tracked interviews and imports interviews you booked in Google Calendar. Each event ScoutJobs writes carries `scoutjobs:interview:<id>` in its description, so it is found again and never duplicated.

@@ -219,4 +219,4 @@ Job sources:: The job boards *Find jobs* searches, each with an on/off switch, a
 
 == JSON API
 
-The same server answers `/api/*` with JSON, for n8n, cron and agents that cannot run the CLI. Set `api_token` and the API requires `Authorization: Bearer <token>`; the pages stay open. See xref:api.adoc[].
+The same server answers `/api/*` with JSON, for n8n, cron and agents that cannot run the CLI. Set `api_token` and the API requires `Authorization: Bearer <token>`; the pages stay open to a browser on this machine (see xref:security.adoc[]). See xref:api.adoc[].

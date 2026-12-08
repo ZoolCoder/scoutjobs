@@ -29,6 +29,12 @@ func probeDashboard(addr string) dashboard {
 	}
 	c.Close()
 	d := dashboard{Listening: true}
+	// the dashboard answers only to a loopback Host; ":7070" would send an empty one
+	if h, port, err := net.SplitHostPort(addr); err == nil {
+		if ip := net.ParseIP(h); h == "" || ip != nil && ip.IsUnspecified() {
+			addr = net.JoinHostPort("127.0.0.1", port)
+		}
+	}
 	hc := &http.Client{Timeout: time.Second}
 	if res, err := hc.Get("http://" + addr + "/healthz"); err == nil {
 		var h web.Health

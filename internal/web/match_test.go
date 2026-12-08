@@ -34,7 +34,7 @@ func TestSearchRanksByProfileAndFiltersByPlace(t *testing.T) {
 			{"id":4,"title":"Freelance Go Engineer","absolute_url":"https://gh/4","content":"Go","location":{"name":"Remote, Europe"}}]}`))
 	}))
 	defer gh.Close()
-	h, _ := Handler(s, Config{SearchBaseURL: map[string]string{"greenhouse": gh.URL}})
+	h, _ := localHandler(s, Config{SearchBaseURL: map[string]string{"greenhouse": gh.URL}})
 
 	if b := get(h, "/search").Body.String(); !strings.Contains(b, "Suggested from your profile") || !strings.Contains(b, `name="location" value="Berlin"`) {
 		t.Errorf("search page lacks the suggestions or the profile location: %s", b)
@@ -81,7 +81,7 @@ func TestPipelineLocationAndTagFilters(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	h, _ := Handler(s, Config{})
+	h, _ := localHandler(s, Config{})
 	has := func(b, company string) bool { return strings.Contains(b, `data-company="`+company+`"`) }
 
 	b := get(h, "/pipeline?loc=Berlin").Body.String()

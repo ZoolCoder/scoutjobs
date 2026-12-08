@@ -14,7 +14,7 @@ import (
 func calendarHandler(t *testing.T, token string) (*store.Store, func(method, path, body string) *httptest.ResponseRecorder) {
 	t.Helper()
 	s := testStore(t)
-	h, err := Handler(s, Config{FollowUpDays: 10, StaleDays: 60, APIToken: token})
+	h, err := localHandler(s, Config{FollowUpDays: 10, StaleDays: 60, APIToken: token})
 	if err != nil {
 		t.Fatal(err)
 	}

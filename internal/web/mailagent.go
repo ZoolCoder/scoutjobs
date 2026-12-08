@@ -83,6 +83,10 @@ func (v *server) stopAgent(w http.ResponseWriter, r *http.Request) {
 
 // agentCheck reports the mail and calendar connectors an agent can reach, for the Inbox to show.
 func (v *server) agentCheck(w http.ResponseWriter, r *http.Request) {
+	if !fromDashboard(r) { // a fresh check starts the agent
+		writeJSON(w, 403, map[string]string{"error": "cross-origin request refused"})
+		return
+	}
 	if v.cfg.Runner == nil {
 		writeJSON(w, 404, map[string]string{"error": "no runner"})
 		return
