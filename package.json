@@ -20,5 +20,10 @@
     "@asciidoctor/tabs": "1.0.0-beta.6",
     "asciidoctor-kroki": "^0.18.2",
     "zc-supplemental-ui": "github:zoolcoder/zc-supplemental-ui#v0.3.0"
+  },
+  "overrides": {
+    "@asciidoctor/opal-runtime": {
+      "glob": "^14.0.8"
+    }
   }
 }
