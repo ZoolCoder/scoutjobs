@@ -38,8 +38,8 @@ type MockAnswer struct {
 
 // MockResult is what the mock step writes in mock-<n>-result.json.
 type MockResult struct {
-	Overall int    `json:"overall"` // 1-5
-	Summary string `json:"summary"`
+	Overall int          `json:"overall"` // 1-5
+	Summary string       `json:"summary"`
 	Answers []MockRating `json:"answers"`
 }
 
