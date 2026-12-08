@@ -41,7 +41,7 @@ ui:
   bundle:
     # The ZoolCoder docs UI. Pinned to a release so a change to the bundle
     # reaches this site only by a bump here.
-    url: https://github.com/zoolcoder/zc-supplemental-ui/releases/download/v0.2.1/ui-bundle.zip
+    url: https://github.com/zoolcoder/zc-supplemental-ui/releases/download/v0.3.0/ui-bundle.zip
 
 asciidoc:
   extensions:
