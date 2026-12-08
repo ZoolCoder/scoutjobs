@@ -1,7 +1,7 @@
 = JSON API and webhook
 :description: The dashboard's JSON endpoints, the bearer token, and the outgoing webhook.
 
-The server started by `scoutjobs serve` answers `/api/*` with JSON. With `api_token` set in `config.yaml` every `/api/*` request needs `Authorization: Bearer <token>`; without it the API is open to whoever can reach the port, which should be nobody but you.
+The server started by `scoutjobs serve` answers `/api/*` with JSON. With `api_token` set in `config.yaml` every `/api/*` request needs `Authorization: Bearer <token>`; without it the API answers only requests addressed to `127.0.0.1`, `localhost`, `[::1]` or the listen address, and refuses writes the browser says another website started. Set `api_token` before you tunnel the dashboard or open it to another machine: a tunnel that rewrites `Host` to `127.0.0.1` would otherwise pass the API on without one.
 
 == Endpoints
 

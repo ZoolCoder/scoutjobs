@@ -7,6 +7,29 @@ All notable changes to ScoutJobs. The format follows
 
 ## [Unreleased]
 
+### Security
+- The dashboard answers only when addressed as `127.0.0.1`, `localhost`,
+  `[::1]` or its own listen address, so a DNS-rebinding page can no longer
+  read jobs, CVs or the API. Under any other name (a tunnel's hostname,
+  `host.docker.internal`, a LAN address on a `0.0.0.0` bind) the pages
+  return 403, and `/api/*`, `/mcp` and the keyed `/calendar.ics` answer only
+  with `api_token` set. To serve another machine, bind its address:
+  `serve --addr 192.168.1.5:7070`.
+- Form posts and API writes are refused when the browser says another site
+  sent them (`Origin` or `Sec-Fetch-Site`). Before, saving a draft, changing
+  a status, adding a note and adding a job had no such check. The connection
+  tests, which can start an agent, answer only the dashboard's own script.
+- Other sites can no longer frame the dashboard (`frame-ancestors`,
+  `X-Frame-Options`), so they cannot borrow a click on its buttons.
+- Without `api_token`, a browser on another site can no longer write through
+  `/api/*` or read it by DNS rebinding; scripts and n8n on the same machine
+  work as before.
+- These checks stop browsers. A tunnel that rewrites `Host` to `127.0.0.1`,
+  or a raw forward such as `ssh -R`, still passes everything through: put
+  access control in front of it and set `api_token`.
+- A `back=` link with a backslash no longer redirects to another site.
+- The `api_token` check compares in constant time.
+
 ## [0.12.0] - 2026-10-18
 
 ### Added

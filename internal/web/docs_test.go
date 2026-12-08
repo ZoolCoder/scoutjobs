@@ -18,7 +18,7 @@ import (
 
 func TestDocumentsPreviewAndDownload(t *testing.T) {
 	s := testStore(t)
-	h, err := Handler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5})
+	h, err := localHandler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestDocumentsPreviewAndDownload(t *testing.T) {
 func TestProposedEmails(t *testing.T) {
 	s := testStore(t)
 	var drafted string
-	h, _ := Handler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5, Mail: MailHooks{Draft: func(id int64, kind string) (string, error) {
+	h, _ := localHandler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5, Mail: MailHooks{Draft: func(id int64, kind string) (string, error) {
 		drafted = kind
 		return "https://mail.google.com/mail/#drafts/1", nil
 	}}})
@@ -144,7 +144,7 @@ func TestPrepareAllAndAutoPrepare(t *testing.T) {
 	agent := filepath.Join(s.Home, "agent.sh")
 	_ = os.WriteFile(agent, []byte("#!/bin/sh\ncat >/dev/null\nsleep 1\n"), 0o700)
 	m := runner.NewManager(&runner.Runner{Store: s, Exe: "scoutjobs", Custom: agent})
-	h, _ := Handler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5, Runner: m, FitApplyFloor: 60})
+	h, _ := localHandler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5, Runner: m, FitApplyFloor: 60})
 	p := httptest.NewRecorder()
 	h.ServeHTTP(p, httptest.NewRequest("GET", "/profile", nil))
 	if b := p.Body.String(); !strings.Contains(b, "Prepare all (1)") || !strings.Contains(b, "Turn auto-prepare on") {
@@ -174,7 +174,7 @@ func TestPrepareAllAndAutoPrepare(t *testing.T) {
 func TestRunFormHidesFinishedSteps(t *testing.T) {
 	s := testStore(t)
 	m := runner.NewManager(&runner.Runner{Store: s, Exe: "scoutjobs", Custom: "/bin/true"})
-	h, _ := Handler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5, Runner: m})
+	h, _ := localHandler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5, Runner: m})
 	dir := filepath.Join(s.Home, "applications", "acme_go-engineer")
 	_ = os.MkdirAll(dir, 0o755)
 	_ = os.WriteFile(filepath.Join(dir, "resume.md"), []byte(strings.Repeat("Go services. ", 40)), 0o600)
@@ -191,7 +191,7 @@ func TestRunFormHidesFinishedSteps(t *testing.T) {
 
 func TestJobChecklistAndGroupedNav(t *testing.T) {
 	s := testStore(t)
-	h, err := Handler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5})
+	h, err := localHandler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +224,7 @@ func TestJobChecklistAndGroupedNav(t *testing.T) {
 
 func TestProceedWithGapsFlow(t *testing.T) {
 	s := testStore(t)
-	h, err := Handler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5})
+	h, err := localHandler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -298,7 +298,7 @@ func hasKind(events []store.Event, kind string) bool {
 func TestJobPageShowsProvenanceAndStaleResults(t *testing.T) {
 	s := testStore(t)
 	m := runner.NewManager(&runner.Runner{Store: s, Exe: "scoutjobs", Custom: "/bin/true"})
-	h, _ := Handler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5, Runner: m, APIToken: "secret"})
+	h, _ := localHandler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5, Runner: m, APIToken: "secret"})
 	j, _ := s.JobByID(1)
 	dir := apply.Dir(s, j)
 	_ = os.MkdirAll(dir, 0o755)
@@ -335,7 +335,7 @@ func TestJobPageShowsProvenanceAndStaleResults(t *testing.T) {
 func TestJobPageShowsTheCoverLetterTemplateCheck(t *testing.T) {
 	s := testStore(t)
 	t.Setenv("SCOUTJOBS_SOFFICE", "off")
-	h, _ := Handler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5})
+	h, _ := localHandler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5})
 	j, _ := s.JobByID(1)
 	dir := apply.Dir(s, j)
 	_ = os.MkdirAll(dir, 0o755)

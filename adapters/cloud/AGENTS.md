@@ -14,7 +14,7 @@ scoutjobs serve                                  # keeps binding 127.0.0.1:7070
 cloudflared tunnel --url http://127.0.0.1:7070  # or ngrok, tailscale serve, ssh -R; prints a public https URL
 ```
 
-Give the agent the URL and the token (in its environment or secrets store, not in a chat message that gets logged). The pages stay unauthenticated, so use a tunnel that adds its own access control (Cloudflare Access, Tailscale) or expose only `/api/` through it.
+Give the agent the URL and the token (in its environment or secrets store, not in a chat message that gets logged). Through the tunnel only `/api/*`, `/mcp` and the keyed `/calendar.ics` answer, and only with `api_token` set; the pages return 403. That stops browsers, not a tunnel that rewrites `Host` or a forged one over a raw forward such as `ssh -R`, so still use a tunnel that adds its own access control (Cloudflare Access, Tailscale) or expose only `/api/` through it.
 
 ## The agent
 

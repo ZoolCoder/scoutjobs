@@ -20,6 +20,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/zoolcoder/scoutjobs/internal/apply"
 	"github.com/zoolcoder/scoutjobs/internal/gmail"
@@ -276,7 +277,7 @@ func ServeContext(ctx context.Context, s *store.Store, addr string, cfg Config) 
 
 // ServeListener is ServeContext on a listener the caller opened, so it can report a busy port first.
 func ServeListener(ctx context.Context, l net.Listener, s *store.Store, cfg Config) error {
-	srv, h, err := handler(s, cfg)
+	srv, h, err := handler(s, cfg, l.Addr().String())
 	if err != nil {
 		l.Close()
 		return err
@@ -285,7 +286,8 @@ func ServeListener(ctx context.Context, l net.Listener, s *store.Store, cfg Conf
 		go srv.autoPrepareLoop(ctx, 10*time.Minute)
 	}
 	go srv.autopilotLoop(ctx, time.Hour)
-	hs := &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second}
+	// without DisableGeneralOptionsHandler, net/http answers "OPTIONS *" before the Host check
+	hs := &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second, DisableGeneralOptionsHandler: true}
 	errc := make(chan error, 1)
 	go func() { errc <- hs.Serve(l) }()
 	select {
@@ -298,13 +300,13 @@ func ServeListener(ctx context.Context, l net.Listener, s *store.Store, cfg Conf
 	}
 }
 
-// Handler builds the dashboard routes; tests drive it without a listener.
+// Handler builds the dashboard routes; tests drive it without a listener, so only loopback Hosts pass.
 func Handler(s *store.Store, cfg Config) (http.Handler, error) {
-	_, h, err := handler(s, cfg)
+	_, h, err := handler(s, cfg, "")
 	return h, err
 }
 
-func handler(s *store.Store, cfg Config) (*server, http.Handler, error) {
+func handler(s *store.Store, cfg Config, listenHost string) (*server, http.Handler, error) {
 	tpl, err := template.New("").Funcs(funcs).ParseFS(assets, "templates/*.html")
 	if err != nil {
 		return nil, nil, err
@@ -478,7 +480,7 @@ func handler(s *store.Store, cfg Config) (*server, http.Handler, error) {
 	if cfg.MCP != nil {
 		mux.Handle("/mcp", srv.mcpAuth(cfg.MCP))
 	}
-	return srv, noStore(mux), nil
+	return srv, noStore(srv.guard(mux, listenHost)), nil
 }
 
 // static serves an embedded file. The stylesheet is never cached so an upgraded binary shows its new look at once.
@@ -499,7 +501,9 @@ func noStore(h http.Handler) http.Handler {
 			w.Header().Set("Cache-Control", "no-store")
 		}
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self'; img-src 'self' data:")
+		// framed by another site, the user's click would post the dashboard's own forms
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self'; img-src 'self' data:; frame-ancestors 'self'")
+		w.Header().Set("X-Frame-Options", "SAMEORIGIN")
 		h.ServeHTTP(w, r)
 	})
 }
@@ -1061,7 +1065,9 @@ func (v *server) exportPDF(w http.ResponseWriter, r *http.Request) {
 }
 
 func back(r *http.Request, def string) string {
-	if b := r.FormValue("back"); strings.HasPrefix(b, "/") && !strings.HasPrefix(b, "//") {
+	// browsers read a backslash as a slash, so /\evil.example is another site
+	if b := r.FormValue("back"); strings.HasPrefix(b, "/") && !strings.HasPrefix(b, "//") &&
+		!strings.ContainsRune(b, '\\') && strings.IndexFunc(b, unicode.IsControl) < 0 {
 		return b
 	}
 	return def
@@ -1324,7 +1330,7 @@ func (v *server) activity(w http.ResponseWriter, r *http.Request) {
 
 func (v *server) auth(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if v.cfg.APIToken != "" && r.Header.Get("Authorization") != "Bearer "+v.cfg.APIToken {
+		if v.cfg.APIToken != "" && subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+v.cfg.APIToken)) != 1 {
 			w.Header().Set("WWW-Authenticate", "Bearer")
 			writeJSON(w, 401, map[string]string{"error": "set Authorization: Bearer <api_token from config.yaml>"})
 			return

@@ -308,7 +308,7 @@
   var check = function (row, fresh) {
     var out = row.querySelector('.conns');
     out.textContent = fresh ? 'checking again…' : 'looking for mail connectors…';
-    fetch(row.dataset.mailCheck + (fresh ? '&fresh=1' : ''), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+    fetch(row.dataset.mailCheck + (fresh ? '&fresh=1' : ''), { credentials: 'same-origin', headers: { 'X-ScoutJobs': '1' } }).then(function (r) { return r.json(); }).then(function (d) {
       out.textContent = '';
       if (d.error) return add(out, 'span', 'auth', d.error);
       var list = (d.connectors || []);
@@ -457,7 +457,7 @@ document.querySelectorAll('[data-test]').forEach(function (btn) {
     out.hidden = false;
     out.className = 'testout';
     out.textContent = 'Checking, this can take up to a minute…';
-    fetch('/connections/test?card=' + encodeURIComponent(btn.dataset.test), { cache: 'no-store', credentials: 'same-origin' })
+    fetch('/connections/test?card=' + encodeURIComponent(btn.dataset.test), { cache: 'no-store', credentials: 'same-origin', headers: { 'X-ScoutJobs': '1' } })
       .then(function (res) { return res.json(); })
       .then(function (r) { out.className = 'testout ' + (r.ok ? 'ok' : 'bad'); out.textContent = r.text; })
       .catch(function () { out.className = 'testout bad'; out.textContent = 'ScoutJobs did not answer. Is it still running?'; })

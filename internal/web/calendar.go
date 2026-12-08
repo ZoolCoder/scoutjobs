@@ -659,7 +659,7 @@ func (v *server) feedURL(r *http.Request) (string, string) {
 	if k := feedKey(v.cfg.APIToken); k != "" {
 		return u + "?key=" + k, "Keyed by api_token: changing the token changes this address."
 	}
-	return u, "Open to anything that can reach this address; set api_token in config.yaml to require a key."
+	return u, "Open to programs on this machine; set api_token in config.yaml to require a key, which a tunnel also needs."
 }
 
 // calendarFeed is the subscribable feed: every interview, open deadline and follow-up.

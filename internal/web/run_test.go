@@ -17,7 +17,7 @@ func TestPrepareApplicationPanel(t *testing.T) {
 	agent := filepath.Join(s.Home, "agent.sh")
 	_ = os.WriteFile(agent, []byte("#!/bin/sh\ncat >/dev/null\nprintf 'resume %.0s' $(seq 60) > resume.md\necho ok\n"), 0o700)
 	m := runner.NewManager(&runner.Runner{Store: s, Exe: "scoutjobs", Custom: agent})
-	h, err := Handler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5, Runner: m})
+	h, err := localHandler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5, Runner: m})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func TestPrepareApplicationWithoutAgent(t *testing.T) {
 	saved := runner.ExtraDirs
 	runner.ExtraDirs = func() []string { return nil }
 	t.Cleanup(func() { runner.ExtraDirs = saved })
-	h, _ := Handler(s, Config{Runner: runner.NewManager(&runner.Runner{Store: s})})
+	h, _ := localHandler(s, Config{Runner: runner.NewManager(&runner.Runner{Store: s})})
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/jobs/1", nil))
 	if !strings.Contains(rec.Body.String(), "Connect an AI assistant") {

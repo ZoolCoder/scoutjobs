@@ -16,7 +16,7 @@ webhook_url: http://127.0.0.1:5678/webhook/scoutjobs   # your n8n Webhook node (
 webhook_secret: another-long-random         # optional: every POST gets X-ScoutJobs-Signature (HMAC-SHA256 over "<X-ScoutJobs-Timestamp>.<body>") to verify in a Code node
 ```
 
-Restart `scoutjobs serve`. The dashboard stays on `127.0.0.1`; if n8n runs in Docker, reach it via `host.docker.internal:7070` from the container, or run `scoutjobs serve --addr 0.0.0.0:7070` only on a trusted network with `api_token` set.
+Restart `scoutjobs serve`. The dashboard stays on `127.0.0.1`; if n8n runs in Docker, reach it via `host.docker.internal:7070` from the container, or run `scoutjobs serve --addr 0.0.0.0:7070` only on a trusted network with `api_token` set. Requests that arrive as `host.docker.internal` or through a tunnel reach `/api/*`, `/mcp` and the keyed calendar feed only with the token; the pages answer only on the loopback names. A `0.0.0.0` bind still lets anything on that network forge the Host and read the pages.
 
 ## API
 

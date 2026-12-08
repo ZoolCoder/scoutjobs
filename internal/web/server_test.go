@@ -48,7 +48,7 @@ func testStore(t *testing.T) *store.Store {
 
 func TestRoutesRender(t *testing.T) {
 	s := testStore(t)
-	h, err := Handler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5})
+	h, err := localHandler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestRoutesRender(t *testing.T) {
 
 func TestDraftEditDueAndReviews(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5})
+	h, _ := localHandler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5})
 	form := func(path, body string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest("POST", path, strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -155,7 +155,7 @@ func TestDraftEditDueAndReviews(t *testing.T) {
 
 func TestAPI(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{WeeklyApplyTarget: 5, APIToken: "secret"})
+	h, _ := localHandler(s, Config{WeeklyApplyTarget: 5, APIToken: "secret"})
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/api/stats", nil))
 	if rec.Code != 401 {
@@ -267,7 +267,7 @@ func TestNotifyOnEvent(t *testing.T) {
 	s := testStore(t)
 	var got []store.Event
 	s.Notify = func(e store.Event) { got = append(got, e) }
-	h, _ := Handler(s, Config{})
+	h, _ := localHandler(s, Config{})
 	post(h, "/jobs/1/note", url.Values{"note": {"ping"}})
 	if len(got) != 1 || got[0].Kind != "note" || got[0].Company != "Acme" {
 		t.Errorf("notify: %+v", got)
@@ -284,7 +284,7 @@ func post(h http.Handler, path string, form url.Values) *httptest.ResponseRecord
 
 func TestPosts(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5})
+	h, _ := localHandler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5})
 	if rec := post(h, "/jobs/1/status", url.Values{"status": {"skipped"}, "reason": {"meh"}, "back": {"/pipeline"}}); rec.Code != 303 || rec.Header().Get("Location") != "/pipeline" {
 		t.Fatalf("status: %d %s", rec.Code, rec.Body.String())
 	}
@@ -336,7 +336,7 @@ func TestAPIParity(t *testing.T) {
 		w.Write([]byte(`{"jobs":[{"id":7,"title":"Senior Go Engineer","absolute_url":"https://gh/7","content":"go and sql","location":{"name":"Berlin"}}]}`))
 	}))
 	defer gh.Close()
-	h, _ := Handler(s, Config{WeeklyApplyTarget: 5, APIToken: "secret", SearchBaseURL: map[string]string{"greenhouse": gh.URL}})
+	h, _ := localHandler(s, Config{WeeklyApplyTarget: 5, APIToken: "secret", SearchBaseURL: map[string]string{"greenhouse": gh.URL}})
 	do := func(method, path, body string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
 		req.Header.Set("Authorization", "Bearer secret")
@@ -390,7 +390,7 @@ func TestAPIParity(t *testing.T) {
 
 func TestAddJobForm(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{Currency: "EUR"})
+	h, _ := localHandler(s, Config{Currency: "EUR"})
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/jobs/new", nil))
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `value="EUR"`) {
@@ -422,7 +422,7 @@ func TestSearchForm(t *testing.T) {
 		w.Write([]byte(`{"jobs":[{"id":7,"title":"Senior Go Engineer","absolute_url":"https://gh/7","content":"go and sql","location":{"name":"Berlin"}}]}`))
 	}))
 	defer gh.Close()
-	h, _ := Handler(s, Config{SearchQueries: []string{"go"}, SearchBoards: []string{"greenhouse:acme"}, SearchRemote: true, SearchBaseURL: map[string]string{"greenhouse": gh.URL}})
+	h, _ := localHandler(s, Config{SearchQueries: []string{"go"}, SearchBoards: []string{"greenhouse:acme"}, SearchRemote: true, SearchBaseURL: map[string]string{"greenhouse": gh.URL}})
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/search", nil))
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `value="greenhouse:acme"`) || !strings.Contains(rec.Body.String(), "checked") {
@@ -467,7 +467,7 @@ func TestNewJobFromURL(t *testing.T) {
 		w.Write([]byte(`{"title":"Staff Go Engineer","absolute_url":"https://boards.greenhouse.io/acme/jobs/123","content":"&lt;p&gt;Go and Postgres&lt;/p&gt;","location":{"name":"Remote - Europe"}}`))
 	}))
 	defer gh.Close()
-	h, _ := Handler(s, Config{Currency: "EUR", SearchBaseURL: map[string]string{"greenhouse": gh.URL}})
+	h, _ := localHandler(s, Config{Currency: "EUR", SearchBaseURL: map[string]string{"greenhouse": gh.URL}})
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/jobs/new?from=https://boards.greenhouse.io/acme/jobs/123", nil))
 	body := rec.Body.String()
@@ -492,7 +492,7 @@ func TestNewJobFromURL(t *testing.T) {
 
 func TestPipelineBoardDragAndDrop(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{WeeklyApplyTarget: 5, Version: "1.2.3"})
+	h, _ := localHandler(s, Config{WeeklyApplyTarget: 5, Version: "1.2.3"})
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/pipeline", nil))
 	body := rec.Body.String()
@@ -536,7 +536,7 @@ func TestPipelineAtScale(t *testing.T) {
 	for i := range 70 {
 		s.UpsertJob(store.Job{Company: fmt.Sprintf("Bulk %d", i), Title: "Engineer", URL: fmt.Sprintf("https://bulk.test/%d", i)})
 	}
-	h, _ := Handler(s, Config{})
+	h, _ := localHandler(s, Config{})
 	get := func(path string) string {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
@@ -594,7 +594,7 @@ func TestJobPageGatesAndReview(t *testing.T) {
 	if err := s.UpdateJob(j.ID, store.JobPatch{Veto: &veto}); err != nil {
 		t.Fatal(err)
 	}
-	h, _ := Handler(s, Config{})
+	h, _ := localHandler(s, Config{})
 	get := func(p string) string {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest("GET", p, nil))
@@ -618,7 +618,7 @@ func TestActivityPlainWords(t *testing.T) {
 	s := testStore(t)
 	s.AddEvent(1, "run:tailor", strings.Repeat("long agent output ", 20))
 	s.AddEvent(1, "status", "drafted -> applied")
-	h, _ := Handler(s, Config{})
+	h, _ := localHandler(s, Config{})
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/activity", nil))
 	body := rec.Body.String()
@@ -669,7 +669,7 @@ func TestSplitPast(t *testing.T) {
 
 func TestChangesMovesOnWrite(t *testing.T) {
 	s := testStore(t)
-	h, _ := Handler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5})
+	h, _ := localHandler(s, Config{FollowUpDays: 10, StaleDays: 60, WeeklyApplyTarget: 5})
 	token := func() string {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest("GET", "/changes", nil))
