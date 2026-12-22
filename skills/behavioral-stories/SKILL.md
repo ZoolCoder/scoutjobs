@@ -1,6 +1,6 @@
 ---
 name: behavioral-stories
-description: Conducts STAR-extraction interviews to capture a single canonical story from the user's experience. Two modes: cold (no context) and CV-grounded (reads a PDF resume, lists candidate experiences, probes the user's pick). Returns a draft canonical-story markdown blob for the main session to write. Used by the scoutjobs interview-prep skill (story bank).
+description: "Conducts STAR-extraction interviews to capture a single canonical story from the user's experience. Two modes: cold (no context) and CV-grounded (reads a PDF resume, lists candidate experiences, probes the user's pick). Returns a draft canonical-story markdown blob for the main session to write. Used by the scoutjobs interview-prep skill (story bank)."
 license: MIT
 compatibility: Needs the scoutjobs binary. Generated from agents/behavioral-story-extractor.md by scripts/agents-to-skills.sh; edit the agent, not this file.
 ---

@@ -1,6 +1,6 @@
 ---
 name: resume-ats-optimizer
-description: Reference for cv-check and resume-tailor: ATS parsing rules, keyword matching, formatting that survives parsers, and the scoring rubric. Use when checking or rewriting a resume for applicant tracking systems; the user-facing entry points are cv-check and resume-tailor.
+description: "Reference for cv-check and resume-tailor: ATS parsing rules, keyword matching, formatting that survives parsers, and the scoring rubric. Use when checking or rewriting a resume for applicant tracking systems; the user-facing entry points are cv-check and resume-tailor."
 license: MIT
 metadata:
   source: https://github.com/Paramchoudhary/ResumeSkills
