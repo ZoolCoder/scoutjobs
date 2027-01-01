@@ -18,7 +18,7 @@
     "@antora/pdf-extension": "1.0.1",
     "@antora/site-generator": "3.2.3",
     "@asciidoctor/tabs": "1.0.0-beta.6",
-    "asciidoctor-kroki": "^0.18.2",
+    "asciidoctor-kroki": "^0.19.0",
     "zc-supplemental-ui": "github:zoolcoder/zc-supplemental-ui#v0.3.0"
   },
   "overrides": {
